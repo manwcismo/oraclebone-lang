@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oraclebone-lang"
+version = "0.1.0"
+description = "甲骨文编程语言 OracleBone Lang — write programs with oracle-bone-like Han glyphs, run .ob files, or transpile to Python/JavaScript/C"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "manwcismo" }]
+keywords = ["programming-language", "interpreter", "transpiler", "oracle-bone", "甲骨文"]
+dependencies = []
+
+[project.scripts]
+oraclebone = "oraclebone.cli:main"
+
+[tool.setuptools]
+packages = ["oraclebone"]

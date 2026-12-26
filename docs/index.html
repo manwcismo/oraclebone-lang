@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>甲骨文编程语言 OracleBone Lang — 在线演示</title>
+<meta name="description" content="用甲骨近似字形写程序：曰=print、若=if、否=else、函=def、返=return。浏览器里直接运行 .ob 代码，或转译为 Python。">
+<style>
+  :root {
+    --bone: #f3ead8; --bone2: #e7dbc0; --ink: #2b2118; --accent: #8a4b1f;
+    --panel: #fbf6ea; --border: #c9b48c; --out: #241a10; --out-text: #f0e2c4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bone); color: var(--ink);
+    font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+    line-height: 1.6;
+  }
+  header { text-align: center; padding: 2.2rem 1rem 0.6rem; }
+  h1 { margin: 0; font-size: 2.2rem; letter-spacing: 0.12em; }
+  h1 .en { display: block; font-size: 1rem; letter-spacing: 0.3em; color: var(--accent); margin-top: 0.3rem; }
+  .sub { color: #5c4a33; margin: 0.8rem auto 0; max-width: 44rem; padding: 0 1rem; }
+  main { max-width: 62rem; margin: 0 auto; padding: 1rem; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.6rem; }
+  button, select {
+    font: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: var(--panel); color: var(--ink); border-radius: 0.4rem;
+    padding: 0.45rem 1rem;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff7e8; }
+  button:hover, select:hover { filter: brightness(1.05); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 46rem) { .grid { grid-template-columns: 1fr; } }
+  label { font-weight: bold; display: block; margin-bottom: 0.3rem; }
+  textarea, pre {
+    width: 100%; min-height: 22rem; margin: 0; padding: 0.8rem;
+    border: 1px solid var(--border); border-radius: 0.5rem;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 0.95rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+  }
+  textarea { background: var(--panel); color: var(--ink); resize: vertical; }
+  pre { background: var(--out); color: var(--out-text); overflow: auto; }
+  pre.error { color: #ffb59e; }
+  section { margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); }
+  th, td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; }
+  th { background: var(--bone2); }
+  code { font-family: ui-monospace, Consolas, monospace; background: var(--bone2); padding: 0 0.25em; border-radius: 0.25em; }
+  footer { text-align: center; color: #5c4a33; padding: 2rem 1rem; font-size: 0.9rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>甲骨文编程语言<span class="en">ORACLEBONE LANG</span></h1>
+  <p class="sub">用甲骨近似字形写程序：<b>曰</b>=print、<b>若</b>=if、<b>否</b>=else、<b>函</b>=def、<b>返</b>=return。
+  下面左边写 <code>.ob</code> 代码，点「运行」直接在浏览器里执行（纯 JS 解释器，零依赖），或点「转 Python」看转译结果。</p>
+</header>
+
+<main>
+  <div class="toolbar">
+    <button class="primary" id="runBtn" type="button">▶ 运行</button>
+    <button id="pyBtn" type="button">转 Python</button>
+    <label for="exampleSel" style="margin:0">示例：</label>
+    <select id="exampleSel">
+      <option value="fibonacci">斐波那契（递归）</option>
+      <option value="hello">你好 + 数组 + 循</option>
+      <option value="sort">冒泡排序</option>
+    </select>
+  </div>
+
+  <div class="grid">
+    <div>
+      <label for="code">甲骨文代码（.ob）</label>
+      <textarea id="code" spellcheck="false"></textarea>
+    </div>
+    <div>
+      <label for="output" id="outputLabel">输出</label>
+      <pre id="output">点「运行」看结果。</pre>
+    </div>
+  </div>
+
+  <section>
+    <h2>关键字对照表</h2>
+    <table>
+      <tr><th>甲骨字形（近似）</th><th>含义</th><th>英文别名</th><th>例子</th></tr>
+      <tr><td>曰</td><td>打印</td><td>print</td><td><code>曰（「你好」）</code></td></tr>
+      <tr><td>若 / 否 / 否若</td><td>如果 / 否则 / 否则如果</td><td>if / else / else if</td><td><code>若 甲 大於 0 { … } 否 { … }</code></td></tr>
+      <tr><td>循</td><td>当…循环</td><td>while</td><td><code>循 甲 小於 10 { 甲 += 1 }</code></td></tr>
+      <tr><td>環 … 從 … 至 … 步 …</td><td>计数循环（至不含终点）</td><td>for … from … to … step</td><td><code>環 序 從 0 至 10 { 曰（序） }</code></td></tr>
+      <tr><td>環 … 於 …</td><td>遍历数组/字符串</td><td>for … in</td><td><code>環 值 於 數組 { 曰（值） }</code></td></tr>
+      <tr><td>函 / 返</td><td>定义函数 / 返回</td><td>def / return</td><td><code>函 平方（甲）{ 返 甲 乘 甲 }</code></td></tr>
+      <tr><td>設 / 令</td><td>声明变量</td><td>let</td><td><code>設 甲 = 1</code></td></tr>
+      <tr><td>真 / 偽 / 空</td><td>布尔真 / 假 / 空值</td><td>true / false / none</td><td><code>設 旗 = 真</code></td></tr>
+      <tr><td>且 / 或 / 非</td><td>逻辑与 / 或 / 非</td><td>and / or / not</td><td><code>若 甲 且 非 乙 { … }</code></td></tr>
+      <tr><td>止 / 續</td><td>跳出 / 继续循环</td><td>break / continue</td><td><code>若 甲 等 3 { 止 }</code></td></tr>
+      <tr><td>加 減 乘 除 餘 冪 整除</td><td>+ − × ÷ % ** //</td><td>ASCII 符号也可</td><td><code>曰（2 冪 10）</code></td></tr>
+      <tr><td>等 不等 大於 小於 大等 小等</td><td>== != &gt; &lt; &gt;= &lt;=</td><td>ASCII 符号也可</td><td><code>若 甲 大等 乙 { … }</code></td></tr>
+      <tr><td>長（x）/ 文（x）/ 數（x）</td><td>长度 / 转字符串 / 转数字</td><td>len / str / int</td><td><code>曰（長（「甲骨」））</code></td></tr>
+      <tr><td>注 …</td><td>行注释（也可用 # 或 //）</td><td>—</td><td><code>注 这是注释</code></td></tr>
+    </table>
+    <p>说明：Unicode 尚无甲骨文专用编码区，本语言用字形接近的汉字近似甲骨字形。
+    关键字是保留字，不能出现在变量名里，所以 <code>斐波那契（序減1）</code> 不加空格也能读懂。</p>
+  </section>
+
+  <section>
+    <h2>本地用法</h2>
+    <pre style="min-height:auto">python -m oraclebone run examples/fibonacci.ob
+python -m oraclebone transpile examples/fibonacci.ob --to python
+python -m oraclebone transpile examples/fibonacci.ob --to javascript
+python -m oraclebone transpile examples/fibonacci.ob --to c</pre>
+  </section>
+</main>
+
+<footer>
+  OracleBone Lang · MIT License · Copyright manwcismo ·
+  <a href="https://github.com/manwcismo/oraclebone-lang">GitHub</a>
+</footer>
+
+<script src="oraclebone.js"></script>
+<script>
+"use strict";
+const EXAMPLES = {
+  fibonacci: [
+    "注 斐波那契数列：递归 + 環（for range）",
+    "",
+    "函 斐波那契（序）{",
+    "    若 序 小等 1 {",
+    "        返 序",
+    "    }",
+    "    返 斐波那契（序 減 1） 加 斐波那契（序 減 2）",
+    "}",
+    "",
+    "環 序 從 0 至 10 {",
+    "    曰（斐波那契（序））",
+    "}"
+  ].join("\n"),
+  hello: [
+    "注 你好，甲骨文",
+    "設 名 = 「佬」",
+    "曰（「你好，」 加 名 加 「！」）",
+    "",
+    "設 數組 = [3, 1, 4, 1, 5, 9]",
+    "設 總和 = 0",
+    "環 值 於 數組 {",
+    "    總和 += 值",
+    "}",
+    "曰（「總和 =」, 總和, 「長度 =」, 長（數組））",
+    "",
+    "設 甲 = 0",
+    "循 甲 小於 3 {",
+    "    若 甲 等 1 {",
+    "        曰（「甲是一」）",
+    "    } 否 {",
+    "        曰（「甲是」, 甲）",
+    "    }",
+    "    甲 += 1",
+    "}"
+  ].join("\n"),
+  sort: [
+    "注 冒泡排序",
+    "設 數組 = [5, 2, 9, 1, 7, 3]",
+    "設 數目 = 長（數組）",
+    "環 外 從 0 至 數目 {",
+    "    環 內 從 0 至 數目 減 1 減 外 {",
+    "        若 數組[內] 大於 數組[內 加 1] {",
+    "            設 暫 = 數組[內]",
+    "            數組[內] = 數組[內 加 1]",
+    "            數組[內 加 1] = 暫",
+    "        }",
+    "    }",
+    "}",
+    "曰（數組）"
+  ].join("\n")
+};
+
+const codeEl = document.getElementById("code");
+const outEl = document.getElementById("output");
+const labelEl = document.getElementById("outputLabel");
+const selEl = document.getElementById("exampleSel");
+
+function show(text, label, isError) {
+  labelEl.textContent = label;
+  outEl.textContent = text;
+  outEl.classList.toggle("error", !!isError);
+}
+function runCode() {
+  try {
+    const out = window.OracleBone.run(codeEl.value);
+    show(out === "" ? "（没有输出）" : out, "运行输出", false);
+  } catch (e) {
+    show("错误：" + e.message, "运行输出", true);
+  }
+}
+function transpileCode() {
+  try {
+    show(window.OracleBone.transpilePython(codeEl.value), "转译为 Python", false);
+  } catch (e) {
+    show("错误：" + e.message, "转译为 Python", true);
+  }
+}
+document.getElementById("runBtn").addEventListener("click", runCode);
+document.getElementById("pyBtn").addEventListener("click", transpileCode);
+selEl.addEventListener("change", () => {
+  codeEl.value = EXAMPLES[selEl.value];
+  runCode();
+});
+codeEl.value = EXAMPLES.fibonacci;
+runCode();
+</script>
+</body>
+</html>

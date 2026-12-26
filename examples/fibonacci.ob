@@ -1,0 +1,13 @@
+注 斐波那契数列：递归 + 环（for range）
+注 运行：python -m oraclebone run examples/fibonacci.ob
+
+函 斐波那契（序）{
+    若 序 小等 1 {
+        返 序
+    }
+    返 斐波那契（序 减 1） 加 斐波那契（序 减 2）
+}
+
+環 序 從 0 至 10 {
+    曰（斐波那契（序））
+}
