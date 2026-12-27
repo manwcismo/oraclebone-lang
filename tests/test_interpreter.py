@@ -105,7 +105,10 @@ class TestInterpreter(unittest.TestCase):
 
     def test_runtime_errors(self):
         for src in ["曰（未定義）", "曰（1 除 0）", "返 1",
-                    "設 甲 = [1]\n曰（甲[5]）", "止"]:
+                    "設 甲 = [1]\n曰（甲[5]）", "止",
+                    "環 甲 從 0 至 10 步 0 { 曰（甲） }",
+                    "設 步長 = 0\n環 甲 從 0 至 10 步 步長 { 曰（甲） }",
+                    "曰（2.0 冪 9999）"]:
             with self.subTest(src=src):
                 with self.assertRaises(OracleBoneError):
                     run_source(src)

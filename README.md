@@ -39,7 +39,9 @@ gcc -std=c11 -o fib fib.c && ./fib
 echo '曰（6 乘 7）' | python -m oraclebone run -
 ```
 
-也可以安装成命令：`pip install .` 后用 `oraclebone run file.ob`。
+也可以安装成命令：`pip install .` 后用 `oraclebone run file.ob`（`oraclebone --version` 看版本）。
+`--to` 还接受别名 `py` / `js` / `node`。运行或转译出错时错误信息打到 stderr、退出码为 1；
+没给子命令时打印帮助、退出码为 2。
 
 ## 例子
 
@@ -67,7 +69,7 @@ echo '曰（6 乘 7）' | python -m oraclebone run -
 | 若 | 如果 | `if` | `若 甲 大於 0 { … }` |
 | 否 / 否若 | 否则 / 否则如果 | `else` / `else if` | `否若 甲 等 0 { … } 否 { … }` |
 | 循（當） | 当…循环 | `while` | `循 甲 小於 10 { 甲 += 1 }` |
-| 環 … 從 … 至 … 步 … | 计数循环，**至不含终点**（同 Python `range`） | `for … from … to … step` | `環 序 從 0 至 10 步 2 { 曰（序） }` |
+| 環 … 從 … 至 … 步 … | 计数循环，**至不含终点**（同 Python `range`），步长不能为 0（解释器与转译出的 JS/C 都会报错，不会死循环） | `for … from … to … step` | `環 序 從 0 至 10 步 2 { 曰（序） }` |
 | 環 … 於 … | 遍历数组/字符串 | `for … in` | `環 值 於 數組 { 曰（值） }` |
 | 函 | 定义函数（可带默认值、可递归、可闭包） | `def` | `函 平方（甲）{ 返 甲 乘 甲 }` |
 | 返 | 返回 | `return` | `返 甲` |
@@ -162,7 +164,8 @@ node --check docs/oraclebone.js
 - 转 C 只支持整数子集：整数、字符串字面量/变量打印、定长整数数组、顶层函数；
   浮点、字符串拼接、冪运算、默认参数、`長/文/數` 会明确报错而不是生成错代码；
   C 里 `/` 是整数除法，与解释器的浮点除法不同，需要整除请用「整除」
-- 递归深度受 Python 递归上限约束
+- 递归深度受 Python 递归上限约束；浮点运算溢出（如 `2.0 冪 9999`）会报「数值太大」而不是抛 Python 异常
+- 转译出的 Python 里步长为 0 时 `range()` 本身会抛 `ValueError`；转 JS/C 则生成显式检查并报错退出
 
 ## 许可证
 

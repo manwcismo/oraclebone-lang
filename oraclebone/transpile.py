@@ -187,6 +187,9 @@ def _collect_locals(stmts: list, into: set) -> None:
 
 
 class _JavaScriptGen:
+    def __init__(self):
+        self._loop_id = 0
+
     def generate(self, program: ir.Program) -> str:
         lines = [_JS_HELPERS]
         locals_: set = set()
@@ -243,10 +246,23 @@ class _JavaScriptGen:
             lines.append(pad + "}")
             return lines
         if isinstance(stmt, ir.ForRange):
-            step = self.expr(stmt.step) if stmt.step is not None else "1"
-            cond = f"({step} >= 0 ? {stmt.var} < {self.expr(stmt.stop)} : {stmt.var} > {self.expr(stmt.stop)})"
-            lines = [f"{pad}for ({stmt.var} = {self.expr(stmt.start)}; {cond}; {stmt.var} += {step}) {{"]
-            lines.extend(self.block(stmt.body, indent + 1))
+            # Evaluate stop/step once (like Python range) and reject a
+            # zero step instead of looping forever.
+            self._loop_id += 1
+            stop = f"__ob_stop_{self._loop_id}"
+            step = f"__ob_step_{self._loop_id}"
+            step_expr = self.expr(stmt.step) if stmt.step is not None else "1"
+            cond = f"({step} > 0 ? {stmt.var} < {stop} : {stmt.var} > {stop})"
+            inner = "  " * (indent + 1)
+            lines = [
+                pad + "{",
+                f"{inner}const {stop} = {self.expr(stmt.stop)};",
+                f"{inner}const {step} = {step_expr};",
+                f'{inner}if ({step} === 0) throw new Error("環的步长不能为零");',
+                f"{inner}for ({stmt.var} = {self.expr(stmt.start)}; {cond}; {stmt.var} += {step}) {{",
+            ]
+            lines.extend(self.block(stmt.body, indent + 2))
+            lines.append(inner + "}")
             lines.append(pad + "}")
             return lines
         if isinstance(stmt, ir.ForEach):
@@ -343,6 +359,7 @@ class _CGen:
         self.array_vars: dict[str, int] = {}
         self.functions: dict[str, ir.Function] = {}
         self.declared: set[str] = set()
+        self._loop_id = 0
 
     def generate(self, program: ir.Program) -> str:
         for stmt in program.body:
@@ -358,6 +375,7 @@ class _CGen:
         lines = [
             "/* 由 oraclebone-lang 转译生成（源文件 .ob，C 整数子集） */",
             "#include <stdio.h>",
+            "#include <stdlib.h>",
             "#include <string.h>",
             "",
         ]
@@ -465,13 +483,27 @@ class _CGen:
             var = _c_name(stmt.var)
             decl = "" if stmt.var in self.declared else "long long "
             self.declared.add(stmt.var)
-            step = self.expr(stmt.step) if stmt.step is not None else "1"
+            # Evaluate stop/step once and reject a zero step (exit 1)
+            # instead of looping forever.
+            self._loop_id += 1
+            stop = f"__ob_stop_{self._loop_id}"
+            step = f"__ob_step_{self._loop_id}"
+            step_expr = self.expr(stmt.step) if stmt.step is not None else "1"
+            inner = "    " * ((len(pad) // 4) + 1)
             lines = [
-                f"{pad}for ({decl}{var} = {self.expr(stmt.start)}; "
-                f"({step} >= 0 ? {var} < {self.expr(stmt.stop)} : {var} > {self.expr(stmt.stop)}); "
-                f"{var} += {step}) {{"
+                pad + "{",
+                f"{inner}long long {stop} = {self.expr(stmt.stop)};",
+                f"{inner}long long {step} = {step_expr};",
+                f"{inner}if ({step} == 0) {{",
+                f'{inner}    fprintf(stderr, "環的步长不能为零\\n");',
+                f"{inner}    exit(1);",
+                f"{inner}}}",
+                f"{inner}for ({decl}{var} = {self.expr(stmt.start)}; "
+                f"({step} > 0 ? {var} < {stop} : {var} > {stop}); "
+                f"{var} += {step}) {{",
             ]
-            lines.extend(self.block(stmt.body, indent + 1))
+            lines.extend(self.block(stmt.body, (len(pad) // 4) + 2))
+            lines.append(inner + "}")
             lines.append(pad + "}")
             return lines
         if isinstance(stmt, ir.ForEach):

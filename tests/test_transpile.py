@@ -110,6 +110,23 @@ class TestTranspileJavaScript(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, run_source(source))
 
+    def test_zero_step_rejected_not_infinite_loop(self):
+        code = transpile("環 甲 從 0 至 10 步 0 { 曰（甲） }", "javascript")
+        self.assertIn("步长不能为零", code)
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".js", encoding="utf-8", delete=False
+        ) as fh:
+            fh.write(code)
+            path = fh.name
+        try:
+            result = subprocess.run(
+                ["node", path], capture_output=True, text=True, timeout=10
+            )
+        finally:
+            os.unlink(path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("步长不能为零", result.stderr)
+
     def test_browser_transpile_python_runs(self):
         script = (
             "const fs=require('fs');"
@@ -159,6 +176,22 @@ class TestTranspileC(unittest.TestCase):
         )
         code = transpile(source, "c")
         self.assertEqual(self.compile_and_run(code), run_source(source))
+
+    def test_zero_step_exits_instead_of_looping_forever(self):
+        code = transpile("環 甲 從 0 至 10 步 0 { 曰（甲） }", "c")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "prog.c")
+            exe = os.path.join(tmp, "prog")
+            with open(src, "w", encoding="utf-8") as fh:
+                fh.write(code)
+            build = subprocess.run(
+                ["gcc", "-std=c11", "-Wall", "-o", exe, src],
+                capture_output=True, text=True, timeout=60,
+            )
+            self.assertEqual(build.returncode, 0, build.stderr)
+            result = subprocess.run([exe], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("步长不能为零", result.stderr)
 
     def test_unsupported_raises_clear_error(self):
         with self.assertRaises(OracleBoneError):

@@ -182,6 +182,8 @@ class Interpreter:
             start = self.eval(stmt.start, env)
             stop = self.eval(stmt.stop, env)
             step = self.eval(stmt.step, env) if stmt.step is not None else 1
+            if step == 0:
+                raise OracleBoneError("環的步长不能为零")
             try:
                 values = range(start, stop, step)
             except TypeError:
@@ -310,6 +312,8 @@ class Interpreter:
                 return left >= right
         except ZeroDivisionError:
             raise OracleBoneError("除数不能为零") from None
+        except OverflowError:
+            raise OracleBoneError("数值太大，超出浮点数范围") from None
         except TypeError:
             raise OracleBoneError(
                 f"运算 {op} 不能用在 {type(left).__name__} 和 {type(right).__name__} 之间"

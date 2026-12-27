@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     p_tr = sub.add_parser("transpile", help="把 .ob 转译为其他语言")
     p_tr.add_argument("file")
     p_tr.add_argument("--to", default="python",
-                      help="目标语言：python（默认）/ javascript / c")
+                      help="目标语言：python（默认，别名 py）/ javascript（别名 js、node）/ c")
     p_tr.add_argument("-o", "--output", help="输出文件（默认打印到 stdout）")
 
     args = parser.parse_args(argv)
